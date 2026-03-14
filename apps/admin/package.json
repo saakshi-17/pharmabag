@@ -1,0 +1,27 @@
+{
+  "name": "admin",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+  "dev": "next dev --parallel",
+  "dev:buyer": "npm --prefix apps/buyer run dev",
+  "dev:seller": "npm --prefix apps/seller run dev",
+  "dev:admin": "npm --prefix apps/admin run dev",
+  "build": "turbo run build",
+  "lint": "turbo run lint",
+  "type-check": "turbo run type-check",
+  "clean": "turbo run clean"
+},
+  "dependencies": {
+    "next": "14.2.5", "react": "^18.3.1", "react-dom": "^18.3.1",
+    "framer-motion": "^11.3.8", "@tanstack/react-query": "^5.51.1",
+    "zustand": "^4.5.4", "lucide-react": "^0.414.0",
+    "clsx": "^2.1.1", "tailwind-merge": "^2.4.0",
+    "recharts": "^2.12.7", "next-themes": "^0.3.0",
+    "react-hot-toast": "^2.4.1", "@pharmabag/utils": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^20", "@types/react": "^18", "@types/react-dom": "^18",
+    "autoprefixer": "^10.4.19", "postcss": "^8", "tailwindcss": "^3.4.6", "typescript": "^5"
+  }
+}

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-  "dev": "next dev --parallel",
+  "dev": "next dev -p 3002",
   "dev:buyer": "npm --prefix apps/buyer run dev",
   "dev:seller": "npm --prefix apps/seller run dev",
   "dev:admin": "npm --prefix apps/admin run dev",

@@ -6,9 +6,17 @@ import { OrderStatusBadge, Button, Badge, StatCard } from "@/components/ui";
 import { SellerSidebar } from "@/components/layout/sidebar";
 import { Package, Warehouse, CreditCard, TrendingUp, AlertTriangle, CheckCircle, Clock } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, LineChart, Line } from "recharts";
+import { useSellerOrders, useUpdateSellerOrderStatus } from "@/hooks/useSeller";
 
 export function OrdersContent() {
-  const orders = ORDERS.filter(o=>o.sellerId==="s1");
+  const { data: ordersData, isLoading } = useSellerOrders();
+  const updateOrderStatus = useUpdateSellerOrderStatus();
+  const orders = ordersData ?? ORDERS.filter((o) => o.sellerId === "s1");
+
+  if (isLoading) {
+    return <div className="p-6 text-center text-muted-foreground">Loading orders...</div>;
+  }
+
   return (
     <div className="space-y-6">
       <div><h1 className="font-semibold text-2xl text-foreground">Orders</h1><p className="text-sm text-muted-foreground mt-0.5">Manage orders from your store</p></div>
@@ -28,7 +36,9 @@ export function OrdersContent() {
                   <td className="px-5 py-4">
                     <div className="flex gap-1">
                       <Button variant="ghost" size="sm" className="text-xs h-7">View</Button>
-                      {o.status==="pending"&&<Button size="sm" className="text-xs h-7">Confirm</Button>}
+                      {o.status === "pending" && (
+                        <Button size="sm" className="text-xs h-7" onClick={() => updateOrderStatus.mutate({ orderId: o.id, status: "confirmed" })}>Confirm</Button>
+                      )}
                     </div>
                   </td>
                 </motion.tr>

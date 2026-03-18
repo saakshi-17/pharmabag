@@ -5,9 +5,16 @@ import { Package, ShoppingBag, TrendingUp, CreditCard, Star, AlertTriangle, Bell
 import { StatCard, Button, OrderStatusBadge } from "@/components/ui";
 import { SELLER_STATS, ORDERS, CHART_DATA, formatCurrency, formatDate } from "@pharmabag/utils";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
+import { useSellerDashboard } from "@/hooks/useSeller";
 
 export default function SellerDashboard() {
-  const sellerOrders = ORDERS.filter(o => o.sellerId === "s1");
+  const { data: dashboardData, isLoading } = useSellerDashboard();
+  const sellerOrders = dashboardData?.overview?.orders ?? ORDERS.filter(o => o.sellerId === "s1");
+  const stats = dashboardData?.stats ?? SELLER_STATS;
+
+  if (isLoading) {
+    return <div className="min-h-screen p-6">Loading seller dashboard...</div>;
+  }
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">

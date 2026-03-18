@@ -6,13 +6,20 @@ import { AdminLayout } from "@/components/layout/admin-layout";
 import { StatCard, Badge, StatusBadge, Button } from "@/components/ui";
 import { ADMIN_STATS, USERS, ORDERS, PRODUCTS, CHART_DATA, formatCurrency, formatDate, formatCompact } from "@pharmabag/utils";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell } from "recharts";
+import { useAdminDashboard } from "@/hooks/useAdmin";
 
 const COLORS = ["hsl(142,71%,45%)", "hsl(239,84%,67%)", "hsl(38,92%,50%)", "hsl(0,84%,60%)"];
 
 export default function AdminDashboardPage() {
-  const pendingUsers = USERS.filter(u => !u.isVerified);
-  const pendingProducts = PRODUCTS.filter(p => p.approvalStatus === "pending");
-  const flaggedProducts = PRODUCTS.filter(p => p.approvalStatus === "rejected");
+  const { data: dashboardData, isLoading } = useAdminDashboard();
+  const stats = dashboardData?.stats ?? ADMIN_STATS;
+  const pendingUsers = dashboardData?.users?.filter((u) => !u.isVerified) ?? USERS.filter((u) => !u.isVerified);
+  const pendingProducts = dashboardData?.products?.filter((p) => p.approvalStatus === "pending") ?? PRODUCTS.filter((p) => p.approvalStatus === "pending");
+  const flaggedProducts = dashboardData?.products?.filter((p) => p.approvalStatus === "rejected") ?? PRODUCTS.filter((p) => p.approvalStatus === "rejected");
+
+  if (isLoading) {
+    return <div className="min-h-screen p-6">Loading dashboard...</div>;
+  }
 
   return (
     <AdminLayout>
@@ -130,7 +137,7 @@ export default function AdminDashboardPage() {
           <div className="space-y-2 mt-2">
             {[{ label: "Buyers", val: ADMIN_STATS.activeBuyers, color: COLORS[0] }, { label: "Sellers", val: ADMIN_STATS.activeSellers, color: COLORS[1] }, { label: "Pending", val: ADMIN_STATS.pendingApprovals, color: COLORS[2] }].map(({ label, val, color }) => (
               <div key={label} className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} /><span className="text-muted-foreground">{label}</span></div>
+                <div className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full bg-primary" /><span className="text-muted-foreground">{label}</span></div>
                 <span className="font-semibold text-foreground">{formatCompact(val)}</span>
               </div>
             ))}

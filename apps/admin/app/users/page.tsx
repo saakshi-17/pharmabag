@@ -7,6 +7,7 @@ import { Button, Input, Badge } from "@/components/ui";
 import { USERS } from "@pharmabag/utils";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
+import { useAdminUsers, useUpdateUserStatus } from "@/hooks/useAdmin";
 
 type RoleFilter = "all" | "buyer" | "seller" | "admin";
 type StatusFilter = "all" | "verified" | "unverified";
@@ -15,15 +16,32 @@ export default function UsersPage() {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState<RoleFilter>("all");
   const [status, setStatus] = useState<StatusFilter>("all");
+  const { data: usersData, isLoading } = useAdminUsers();
+  const updateStatus = useUpdateUserStatus();
+  const users = usersData ?? USERS;
 
-  const filtered = USERS.filter(u =>
+  const filtered = users.filter(u =>
     (role === "all" || u.role === role) &&
     (status === "all" || (status === "verified" ? u.isVerified : !u.isVerified)) &&
     (!search || u.name.toLowerCase().includes(search.toLowerCase()) || u.email.toLowerCase().includes(search.toLowerCase()))
   );
 
-  const handleVerify = (name: string) => toast.success(`${name} verified successfully`);
-  const handleReject = (name: string) => toast.error(`${name} verification rejected`);
+  const handleVerify = async (id: string, name: string) => {
+    try {
+      await updateStatus.mutateAsync({ userId: id, status: "approved" });
+      toast.success(`${name} verified successfully`);
+    } catch {
+      toast.error(`Unable to verify ${name}`);
+    }
+  };
+  const handleReject = async (id: string, name: string) => {
+    try {
+      await updateStatus.mutateAsync({ userId: id, status: "rejected" });
+      toast.error(`${name} verification rejected`);
+    } catch {
+      toast.error(`Unable to reject ${name}`);
+    }
+  };
 
   return (
     <AdminLayout>
@@ -41,13 +59,13 @@ export default function UsersPage() {
           </div>
           <div className="flex gap-1.5 flex-wrap" role="group" aria-label="Filter by role">
             {(["all", "buyer", "seller", "admin"] as RoleFilter[]).map(r => (
-              <button key={r} onClick={() => setRole(r)} aria-pressed={role === r}
+              <button key={r} onClick={() => setRole(r)}
                 className={cn("px-3 py-2 rounded-xl text-xs font-medium border transition-all capitalize", role === r ? "bg-primary text-white border-primary" : "border-border text-muted-foreground hover:bg-accent/60")}>{r}</button>
             ))}
           </div>
           <div className="flex gap-1.5" role="group" aria-label="Filter by status">
             {(["all", "verified", "unverified"] as StatusFilter[]).map(s => (
-              <button key={s} onClick={() => setStatus(s)} aria-pressed={status === s}
+              <button key={s} onClick={() => setStatus(s)}
                 className={cn("px-3 py-2 rounded-xl text-xs font-medium border transition-all capitalize", status === s ? "bg-primary text-white border-primary" : "border-border text-muted-foreground hover:bg-accent/60")}>{s}</button>
             ))}
           </div>
@@ -97,11 +115,11 @@ export default function UsersPage() {
                         </button>
                         {!u.isVerified && (
                           <>
-                            <button onClick={() => handleVerify(u.name)} aria-label={`Verify ${u.name}`}
+                            <button onClick={() => void handleVerify(u.id, u.name)} aria-label={`Verify ${u.name}`}
                               className="h-7 w-7 rounded-lg flex items-center justify-center text-green-500 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors">
                               <UserCheck className="h-3.5 w-3.5" />
                             </button>
-                            <button onClick={() => handleReject(u.name)} aria-label={`Reject ${u.name}`}
+                            <button onClick={() => void handleReject(u.id, u.name)} aria-label={`Reject ${u.name}`}
                               className="h-7 w-7 rounded-lg flex items-center justify-center text-red-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                               <UserX className="h-3.5 w-3.5" />
                             </button>

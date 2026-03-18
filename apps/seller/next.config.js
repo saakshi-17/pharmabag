@@ -1,2 +1,11 @@
 /** @type {import('next').NextConfig} */
-module.exports = { transpilePackages: ["@pharmabag/utils"], compiler: { removeConsole: process.env.NODE_ENV === "production" } };
+const nextConfig = {
+  transpilePackages: ["@pharmabag/utils"],
+  compiler: { removeConsole: process.env.NODE_ENV === "production" },
+  rewrites: async () => ({
+    beforeFiles: [
+      { source: '/api/:path*', destination: 'http://localhost:3000/api/:path*' },
+    ],
+  }),
+};
+module.exports = nextConfig;

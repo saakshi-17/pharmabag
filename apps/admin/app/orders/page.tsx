@@ -7,6 +7,7 @@ import { Button, Input, Badge, StatusBadge } from "@/components/ui";
 import { ORDERS, formatCurrency, formatDate } from "@pharmabag/utils";
 import { cn } from "@/lib/utils";
 import type { OrderStatus } from "@pharmabag/utils";
+import { useAdminOrders, useUpdateAdminOrderStatus } from "@/hooks/useAdmin";
 
 const FILTERS: { label: string; v: OrderStatus | "all" }[] = [
   { label: "All", v: "all" }, { label: "Pending", v: "pending" }, { label: "Processing", v: "processing" },
@@ -16,11 +17,16 @@ const FILTERS: { label: string; v: OrderStatus | "all" }[] = [
 export default function AdminOrdersPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<OrderStatus | "all">("all");
+  const { data: ordersData, isLoading } = useAdminOrders();
+  const updateStatus = useUpdateAdminOrderStatus();
+  const allOrders = ordersData ?? ORDERS;
 
-  const filtered = ORDERS.filter(o =>
+  const filtered = allOrders.filter(o =>
     (filter === "all" || o.status === filter) &&
     (!search || o.orderNumber.toLowerCase().includes(search.toLowerCase()) || o.buyerName.toLowerCase().includes(search.toLowerCase()))
   );
+
+  if (isLoading) return <AdminLayout><div className="min-h-screen p-6 text-center">Loading orders...</div></AdminLayout>;
 
   return (
     <AdminLayout>
@@ -36,7 +42,7 @@ export default function AdminOrdersPage() {
           </div>
           <div className="flex gap-1.5 flex-wrap" role="group">
             {FILTERS.map(({ label, v }) => (
-              <button key={v} onClick={() => setFilter(v)} aria-pressed={filter === v}
+              <button key={v} onClick={() => setFilter(v)}
                 className={cn("px-3 py-2 rounded-xl text-xs font-medium border transition-all", filter === v ? "bg-primary text-white border-primary" : "border-border text-muted-foreground hover:bg-accent/60")}>{label}</button>
             ))}
           </div>
@@ -47,14 +53,14 @@ export default function AdminOrdersPage() {
             <table className="w-full" aria-label="Platform orders">
               <thead>
                 <tr className="border-b border-border/50 bg-muted/20">
-                  {["Order #", "Buyer", "Seller", "Items", "Amount", "Payment", "Status", "Date"].map(h => (
+                  {["Order #", "Buyer", "Seller", "Items", "Amount", "Payment", "Status", "Action", "Date"].map(h => (
                     <th key={h} scope="col" className="px-5 py-3.5 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/30">
                 {filtered.length === 0 ? (
-                  <tr><td colSpan={8} className="py-12 text-center text-sm text-muted-foreground">No orders found</td></tr>
+                  <tr><td colSpan={9} className="py-12 text-center text-sm text-muted-foreground">No orders found</td></tr>
                 ) : filtered.map((o, i) => (
                   <motion.tr key={o.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }} className="hover:bg-accent/30 transition-colors">
                     <td className="px-5 py-4"><span className="font-mono text-xs font-medium text-foreground">{o.orderNumber}</span></td>
@@ -64,6 +70,7 @@ export default function AdminOrdersPage() {
                     <td className="px-5 py-4 text-sm font-semibold text-foreground">{formatCurrency(o.finalAmount)}</td>
                     <td className="px-5 py-4"><Badge variant={o.paymentStatus === "paid" ? "success" : o.paymentStatus === "pending" ? "warning" : "error"}>{o.paymentStatus}</Badge></td>
                     <td className="px-5 py-4"><StatusBadge status={o.status} /></td>
+                    <td className="px-5 py-4"><button onClick={() => updateStatus.mutate({ orderId: o.id, status: o.status === "pending" ? "confirmed" : "shipped" })} className="text-xs text-primary underline">Override</button></td>
                     <td className="px-5 py-4 text-xs text-muted-foreground whitespace-nowrap">{formatDate(o.createdAt)}</td>
                   </motion.tr>
                 ))}

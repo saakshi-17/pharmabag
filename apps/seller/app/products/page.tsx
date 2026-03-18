@@ -1,18 +1,24 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, Search, Edit, Trash2, Eye } from "lucide-react";
 import { Button, Input, Badge, ApprovalBadge } from "@/components/ui";
 import { PRODUCTS, formatCurrency } from "@pharmabag/utils";
 import { SellerSidebar } from "@/components/layout/sidebar";
 import { cn } from "@/lib/utils";
+import { useSellerProducts, useDeleteSellerProduct } from "@/hooks/useSeller";
 
 const EMOJI: Record<string,string> = {"eye-drops":"👁️",capsules:"🔴",tablets:"💊",syrups:"🧪",vitamins:"🌟",default:"💊"};
 
 export default function ProductsPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all"|"approved"|"pending"|"rejected">("all");
-  const products = PRODUCTS.filter(p=>p.sellerId==="s1" && (filter==="all"||p.approvalStatus===filter) && (!search||p.name.toLowerCase().includes(search.toLowerCase())));
+  const { data: productsData, isLoading } = useSellerProducts();
+  const deleteProduct = useDeleteSellerProduct();
+  const products = useMemo(() => {
+    const all = productsData ?? PRODUCTS;
+    return all.filter((p) => p.sellerId === "s1" && (filter === "all" || p.approvalStatus === filter) && (!search || p.name.toLowerCase().includes(search.toLowerCase())));
+  }, [productsData, filter, search]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -28,7 +34,7 @@ export default function ProductsPage() {
             <div className="flex-1"><Input placeholder="Search products…" value={search} onChange={e=>setSearch(e.target.value)} leftIcon={<Search className="h-4 w-4"/>}/></div>
             <div className="flex gap-1.5" role="group">
               {(["all","approved","pending","rejected"] as const).map(f=>(
-                <button key={f} onClick={()=>setFilter(f)} aria-pressed={filter===f}
+                <button key={f} onClick={()=>setFilter(f)}
                   className={cn("px-3 py-2 rounded-xl text-xs font-medium border transition-all capitalize", filter===f?"bg-primary text-white border-primary":"border-border text-muted-foreground hover:bg-accent/60")}>
                   {f}
                 </button>
@@ -70,12 +76,9 @@ export default function ProductsPage() {
                       <td className="px-5 py-4"><ApprovalBadge status={p.approvalStatus}/></td>
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-1">
-                          {[{Icon:Eye,label:"View"},{Icon:Edit,label:"Edit"},{Icon:Trash2,label:"Delete",danger:true}].map(({Icon,label,danger})=>(
-                            <button key={label} aria-label={`${label} ${p.name}`}
-                              className={cn("h-7 w-7 rounded-lg flex items-center justify-center transition-colors",danger?"text-red-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20":"text-muted-foreground hover:text-foreground hover:bg-accent/60")}>
-                              <Icon className="h-3.5 w-3.5"/>
-                            </button>
-                          ))}
+                          <button aria-label={`View ${p.name}`} className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors"><Eye className="h-3.5 w-3.5"/></button>
+                          <button aria-label={`Edit ${p.name}`} className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors"><Edit className="h-3.5 w-3.5"/></button>
+                          <button onClick={() => deleteProduct.mutate(p.id)} aria-label={`Delete ${p.name}`} className="h-7 w-7 rounded-lg flex items-center justify-center text-red-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"><Trash2 className="h-3.5 w-3.5"/></button>
                         </div>
                       </td>
                     </motion.tr>
